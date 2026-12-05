@@ -3,11 +3,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Karvon Yo'li</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <style>
 /* bitta ekran: sarlavha, o'yin maydoni, boshqaruv tugmalari. Yagona oqshom ko'rinishi */
 :root{--bg:#14243b;--panel:#1f3656;--fg:#f6efe0;--muted:#a9bbd3;--gold:#ffc54a;--teal:#2fb8ac;color-scheme:dark}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Baloo 2',system-ui,sans-serif}
 main{max-width:860px;margin:0 auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{margin:0;font-size:24px;color:var(--gold)}
@@ -23,9 +24,30 @@ canvas{display:block;width:100%;height:100%}
 .pad button{padding:18px;font-size:18px}
 #jump{background:var(--teal);color:#0d1b2c}
 small{color:var(--muted);line-height:1.5}
+#board{position:fixed;inset:0;z-index:20;background:var(--bg) linear-gradient(#ffffff0d 2px,transparent 2px) 0 0/32px 32px;background-image:linear-gradient(#ffffff0d 2px,transparent 2px),linear-gradient(90deg,#ffffff0d 2px,transparent 2px);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .on{background:var(--gold);color:#14243b}
+#mine{margin:0;font-weight:700;font-size:17px;background:var(--panel);border:3px solid var(--teal);border-radius:16px;padding:12px}
+#list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+#list li{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--panel);border:3px solid #3a5a88;border-radius:16px;box-shadow:0 4px 0 #0b1626}
+#list li:nth-child(1){border-color:#ffc54a}
+#list li:nth-child(2){border-color:#d5deea}
+#list li:nth-child(3){border-color:#d98a4e}
+.n{font-weight:800;font-size:20px;min-width:24px;text-align:center}
+.av{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;font-weight:800;font-size:22px;color:#14243b}
+.av img{width:100%;height:100%;object-fit:cover}
+.who{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700;font-size:18px;line-height:1.2}
+.who small{display:block;font-weight:500}
+.pts{font-weight:800;font-size:22px;color:var(--gold)}
+#inv{background:var(--teal);color:#0d1b2c}
 </style>
 <main>
-<header><h1>Karvon Yo'li</h1><button id="snd" type="button">Ovoz: yoniq</button></header>
+<header><h1>Karvon Yo'li</h1><div style="display:flex;gap:8px"><button id="rt" type="button">Reyting</button><button id="snd" type="button">Ovoz: yoniq</button></div></header>
+<div id="board" hidden>
+<div class="row"><button id="tw" type="button">Haftalik</button><button id="ta" type="button">Umumiy</button><button id="bx" type="button">Yopish</button></div>
+<p id="mine"></p><ul id="list"></ul>
+<button id="inv" type="button" hidden>Do'stni chaqirish</button>
+</div>
 <div id="wrap">
 <canvas id="c" aria-label="Yugurish o'yini maydoni"></canvas>
 <div id="menu">
@@ -54,8 +76,8 @@ function jump(){if(state!=='run')return;if(p.jumps<2){p.v=p.jumps?600:720;p.jump
 function show(title,msg,btn){$('title').textContent=title;$('msg').textContent=msg;$('start').textContent=btn;$('menu').hidden=false}
 function pause(){if(state==='run'){state='pause';show('Pauza',"Nafas rostlab oling.",'Davom etish')}}
 let overAt=-1000;
-function over(){state='over';overAt=performance.now();beep(110,.4,'sawtooth');const s=score(),rec=s>best;if(rec){best=s;try{localStorage.setItem('karvon_best',s)}catch(e){}}show(rec?'Yangi rekord!':"O'yin tugadi",`Ochko: ${s}. Tanga: ${got}. Rekord: ${best}.`,'Qayta boshlash')}
-function press(){if(state==='run')jump();else if(state==='pause'){state='run';$('menu').hidden=true}else if(performance.now()-overAt>500)start()}
+function over(){state='over';window.onGameOver&&onGameOver(score(),got);overAt=performance.now();beep(110,.4,'sawtooth');const s=score(),rec=s>best;if(rec){best=s;try{localStorage.setItem('karvon_best',s)}catch(e){}}show(rec?'Yangi rekord!':"O'yin tugadi",`Ochko: ${s}. Tanga: ${got}. Rekord: ${best}.`,'Qayta boshlash')}
+function press(){if(!$('board').hidden)return;if(state==='run')jump();else if(state==='pause'){state='run';$('menu').hidden=true}else if(performance.now()-overAt>500)start()}
 $('start').onclick=e=>{e.currentTarget.blur();press()};
 $('jump').addEventListener('pointerdown',press);
 cv.addEventListener('pointerdown',jump);
@@ -121,10 +143,10 @@ function draw(){
  circ(hx,hy,11,'#e8b48a');rect(hx-11,hy-15,22,9,'#16191f',4);rect(hx-8,hy-10,16,2,'#fff');circ(hx+5,hy-1,2,'#16191f');
  line([[x+18,top+(d?20:30)],[x+18-s*14,top+(d?26:42)]],'#e8b48a',5);
  /* hisob */
- g.font='700 20px system-ui,sans-serif';g.textBaseline='top';
+ g.font="700 20px 'Baloo 2',system-ui,sans-serif";g.textBaseline='top';
  rect(10,10,W-20,34,'rgba(12,22,38,.55)',8);g.fillStyle='#f6efe0';g.textAlign='left';g.fillText(`Ochko ${score()}`,22,17);
  g.textAlign='center';g.fillStyle='#ffc54a';g.fillText(`Tanga ${got}`,W/2,17);g.textAlign='right';g.fillStyle='#f6efe0';g.fillText(`Rekord ${Math.max(best,score())}`,W-22,17);
- if(state==='run'&&banner>0){g.textAlign='center';g.font='800 26px system-ui,sans-serif';g.fillStyle=z>=2?'#fff':'#14243b';g.fillText(`${level+1}-bosqich: ${NAMES[z]}`,W/2,60)}
+ if(state==='run'&&banner>0){g.textAlign='center';g.font="800 26px 'Baloo 2',system-ui,sans-serif";g.fillStyle=z>=2?'#fff':'#14243b';g.fillText(`${level+1}-bosqich: ${NAMES[z]}`,W/2,60)}
 }
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state==='run')update(dt);draw();requestAnimationFrame(loop)}
@@ -137,4 +159,39 @@ if(tg){tg.ready();tg.expand();
  if(tg.isVersionAtLeast('6.1')){tg.setHeaderColor('#14243b');tg.setBackgroundColor('#14243b')}
  /* o'yin paytida pastga surish ilovani yopib yubormasin */
  if(tg.isVersionAtLeast('7.7'))tg.disableVerticalSwipes()}
+</script>
+<script>
+const API='https://karvonn.nurbeknematov27.workers.dev/';
+const BOT=''; /* bot username, @ belgisisiz */
+let data=null,tab='week',status='Yuklanmoqda...';
+function render(){
+ $('tw').className=tab==='week'?'on':'';$('ta').className=tab==='all'?'on':'';
+ const list=$('list');list.textContent='';
+ if(!data){$('mine').textContent=status;return}
+ const m=data.me,w=tab==='week';
+ $('mine').textContent=`Siz: ${w?m.weekRank:m.rank}-o'rin. Rekord: ${w?m.weekBest:m.best}. Jami tanga: ${m.coins}.`;
+ (w?data.weekTop:data.top).forEach((r,i)=>{
+  const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e};
+  const li=el('li',''),av=el('span','av',[...r.name][0]||'?'),who=el('span','who',r.name);
+  av.style.background=['#ffc54a','#2fb8ac','#f08a7a','#a99cf0','#8fd06a'][[...r.name].reduce((a,c)=>a+c.codePointAt(0),0)%5];
+  if(r.photo){const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.onload=()=>{av.textContent='';av.append(img)};img.src=r.photo}
+  who.append(el('small','',`${r.coins} tanga`));
+  li.append(el('span','n',i+1),av,who,el('span','pts',r.best));list.append(li)});
+}
+async function sync(score=0,coins=0){
+ const init=tg&&tg.initData;
+ if(!init){status='Reyting faqat Telegram bot ichida ishlaydi.';render();return}
+ try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:init,score,coins})});
+  if(!r.ok)throw r.status;data=await r.json();
+  if(data.me.best>best)best=data.me.best}
+ catch(e){data=null;status="Reytingni yuklab bo'lmadi ("+(e.message||e)+"). Keyinroq qayta oching."}
+ render();
+}
+window.onGameOver=sync;
+$('rt').onclick=e=>{e.currentTarget.blur();pause();$('board').hidden=false;render();sync()};
+$('bx').onclick=()=>$('board').hidden=true;
+$('tw').onclick=()=>{tab='week';render()};
+$('ta').onclick=()=>{tab='all';render()};
+if(BOT&&tg){$('inv').hidden=false;$('inv').onclick=()=>tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent('https://t.me/'+BOT)+'&text='+encodeURIComponent(`Karvon Yo'lida rekordim ${best}. Meni yenga olasanmi?`))}
+sync();
 </script>
